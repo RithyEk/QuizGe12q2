@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QUIZ 2 – GE12A</title>
+    <style>
+        /* --- DESIGN SYSTEM COLOR PALETTE --- */
+        :root {
+            --bg-color: #c2d580; /* Favorable Green Accent Background matching the user picture */
+            --card-bg: #ffffff; /* Floating Elements kept Pure White */
+            --text-dark: #1e293b; /* Dark charcoal text for high contrast on white cards */
+            --text-muted: #64748b;
+            --accent-green: #2a9d8f;
+            --accent-green-hover: #21867a;
+            --error-color: #ef4444;
+            --correct-color: #10b981;
+            --border-color: #e2e8f0;
+            --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.15);
+            --radius: 16px;
+            --font-family: Arial, sans-serif;
+        }
+
+        /* --- BASE STYLES --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-family);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: clamp(1rem, 4vw, 3rem);
+            overflow-y: auto;
+        }
+
+        .quiz-container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            z-index: 1;
+        }
+
+        /* --- FLOATING WHITE HUD SYSTEM --- */
+        .hud {
+            display: none; 
+            background-color: var(--card-bg);
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            color: var(--text-dark);
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+            border: 1px solid var(--border-color);
+        }
+
+        .timer-badge {
+            background-color: var(--error-color);
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            color: white;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .review-badge {
+            background-color: #2563eb;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        /* --- FLOATING WHITE WORKSPACE CARD --- */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--radius);
+            padding: clamp(1.5rem, 5vw, 2.5rem);
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        .title-main {
+            color: #1e293b; 
+            text-align: center;
+            font-size: clamp(2rem, 6vw, 3.5rem);
+            font-weight: bold;
+            margin-bottom: 1rem;
+            letter-spacing: 1px;
+        }
+
+        .instruction-text {
+            font-size: clamp(1rem, 2.5vw, 1.15rem);
+            line-height: 1.6;
+            color: var(--text-dark);
+            margin-bottom: 2rem;
+        }
+
+        .section-header {
+            font-size: clamp(1.1rem, 3vw, 1.4rem);
+            color: var(--accent-green);
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+            text-transform: uppercase;
+        }
+
+        .section-inst {
+            font-size: clamp(0.95rem, 2.5vw, 1.1rem);
+            font-style: italic;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px dashed var(--border-color);
+        }
+
+        .question-text {
+            font-size: clamp(1.1rem, 3.5vw, 1.45rem);
+            font-weight: bold;
+            color: var(--text-dark);
+            margin-bottom: 1.5rem;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+
+        /* --- INTERACTIVE OPTIONS LAYOUT --- */
+        .options-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .option-card {
+            background-color: #f8fafc;
+            border: 2px solid var(--border-color);
+            border-radius: calc(var(--radius) - 4px);
+            padding: 1rem 1.5rem;
+            font-size: clamp(1rem, 2.5vw, 1.1rem);
+            font-weight: bold;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-width: 140px;
+            flex-grow: 0;
+        }
+
+        .option-card:hover:not(.disabled) {
+            border-color: var(--accent-green);
+            background-color: #f1fdfa;
+            transform: translateY(-2px);
+        }
+
+        .option-card.selected {
+            background-color: var(--accent-green);
+            border-color: var(--accent-green);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(42, 157, 143, 0.3);
+        }
+
+        .option-card.correct-answer {
+            background-color: var(--correct-color) !important;
+            border-color: var(--correct-color) !important;
+            color: white !important;
+        }
+
+        .option-card.wrong-answer {
+            background-color: var(--error-color) !important;
+            border-color: var(--error-color) !important;
+            color: white !important;
+        }
+
+        .option-card.disabled {
+            cursor: default;
+        }
+
+        .option-badge {
+            background-color: rgba(0, 0, 0, 0.05);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: var(--text-dark);
+        }
+
+        .option-card.selected .option-badge,
+        .option-card.correct-answer .option-badge,
+        .option-card.wrong-answer .option-badge {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .explanation-box {
+            background-color: #f5f3ff;
+            border-left: 5px solid #7c3aed;
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-top: 1.5rem;
+            color: #5b21b6;
+            display: block;
+        }
+
+        .passage-box {
+            background-color: #f8fafc;
+            border-left: 5px solid var(--accent-green);
+            padding: 1.25rem;
+            border-radius: 8px;
+            font-size: clamp(1.05rem, 2.8vw, 1.25rem);
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+            color: var(--text-dark);
+            border-top: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* --- NAME INPUT BOX --- */
+        .student-name-input {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius);
+            margin-bottom: 1.5rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        
+        .student-name-input:focus {
+            border-color: var(--accent-green);
+        }
+
+        /* --- SCROLLABLE SCORING PANEL COMPONENTS --- */
+        .review-scroll-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+
+        .review-item-block {
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 2rem;
+        }
+
+        .review-item-block:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        /* --- NAVIGATION ACTIONS --- */
+        .btn {
+            padding: 0.8rem 1.8rem;
+            font-size: clamp(1rem, 2.5vw, 1.1rem);
+            font-weight: bold;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--accent-green);
+            color: #ffffff;
+            width: 100%;
+            padding: 1.2rem;
+            font-size: 1.3rem;
+            box-shadow: 0 4px 14px rgba(42, 157, 143, 0.3);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-green-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background-color: #e2e8f0;
+            color: #334155;
+            width: 100%;
+            padding: 1rem;
+            font-size: 1.1rem;
+            margin-top: 0.75rem;
+        }
+
+        .btn-secondary:hover {
+            background-color: #cbd5e1;
+        }
+
+        .navigation-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+            gap: 1rem;
+        }
+
+        .btn-nav {
+            background-color: #f1f5f9;
+            color: var(--text-dark);
+            min-width: 120px;
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-nav:hover:not(:disabled) {
+            background-color: #e2e8f0;
+            transform: translateY(-1px);
+        }
+
+        .btn-nav:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-action {
+            background-color: var(--accent-green);
+            color: white;
+            min-width: 140px;
+        }
+
+        .btn-action:hover {
+            background-color: var(--accent-green-hover);
+        }
+
+        .btn-print {
+            background-color: #0ea5e9;
+            color: white;
+        }
+
+        .btn-print:hover {
+            background-color: #0284c7;
+        }
+
+        .toast-message {
+            background-color: var(--error-color);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 1rem;
+            display: none;
+            animation: shake 0.4s ease-in-out;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            padding: 1rem;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            max-width: 550px;
+            width: 100%;
+            padding: 2.5rem;
+            box-shadow: var(--shadow-md);
+            text-align: center;
+            transform: scale(0.8);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        .score-circle {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background-color: #f8fafc;
+            border: 6px solid var(--accent-green);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 1.5rem auto;
+        }
+
+        .score-big {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--text-dark);
+        }
+
+        .score-pct {
+            font-size: 1.1rem;
+            color: var(--accent-green);
+            font-weight: bold;
+        }
+
+        .time-spent-tag {
+            font-size: 1.05rem;
+            color: var(--text-muted);
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+        }
+
+        .verdict-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: var(--text-dark);
+            line-height: 1.4;
+        }
+
+        .verdict-desc {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 2rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        /* --- HARDCOPY SPECIFIC PRINT MEDIA STYLING RULES --- */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                padding: 0 !important;
+            }
+            .hud, #landingScreen, #quizWorkspace, .modal-overlay, .navigation-row, .btn {
+                display: none !important;
+            }
+            .card {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+            }
+            #reviewWorkspaceContainer {
+                display: block !important;
+            }
+            .review-item-block {
+                page-break-inside: avoid;
+            }
+            .option-card {
+                border: 1px solid #000000 !important;
+            }
+            .option-card.correct-answer {
+                background-color: #e2fbf0 !important;
+                color: #000000 !important;
+                border: 2px solid #10b981 !important;
+            }
+            .option-card.wrong-answer {
+                background-color: #fee2e2 !important;
+                color: #000000 !important;
+                border: 2px solid #ef4444 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <h1 class="title-main" id="quizHeaderTitle">QUIZ 2 – GE12A</h1>
+
+        <!-- Floating White HUD Panel Layout -->
+        <div class="hud" id="hudPanel">
+            <span id="hudSectionName">Section Label</span>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <span id="hudCounter">Question 1 / 25</span>
+                <span class="timer-badge" id="hudTimer">25:00</span>
+            </div>
+        </div>
+
+        <!-- Floating White Content Card -->
+        <div class="card" id="mainCard">
+            <!-- Landing Home Configuration View -->
+            <div id="landingScreen">
+                <div class="instruction-text">
+                    <p style="margin-bottom: 0.5rem; font-weight: bold; font-size: 1.4rem; color: var(--text-dark); text-align: center;">Paññāsāstra International School Grand Phnom Penh</p>
+                    <p style="margin-bottom: 1.5rem; color: var(--accent-green); font-weight: bold; font-size: 1.1rem; text-align: center;">Subject: Core English (GE12A)</p>
+                    
+                    <p style="margin-bottom: 1rem; font-weight: bold; color: var(--text-dark);">Please enter your name below before starting the quiz:</p>
+                    <input type="text" id="studentNameInput" class="student-name-input" placeholder="Type your full name here...">
+
+                    <p style="margin-bottom: 1rem; font-weight: bold; color: var(--text-dark);">This assessment consists of 5 segments containing exactly 25 items in total:</p>
+                    <ul style="margin-left: 1.5rem; margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; color: var(--text-muted);">
+                        <li><strong>Part I: Object Placement Patterns</strong> (5 Items)</li>
+                        <li><strong>Part II: As If & As Though Tense Interpretations</strong> (5 Items)</li>
+                        <li><strong>Part III: Explaining How Actions Are Done</strong> (5 Items)</li>
+                        <li><strong>Part IV: Optional & Required Relative Pronouns</strong> (5 Items)</li>
+                        <li><strong>Part V: Vocabulary Prefix Antonym Matrix</strong> (5 Items)</li>
+                    </ul>
+                    <p style="margin-bottom: 1.5rem; color: var(--error-color); font-weight: bold;">⚠️ You have exactly 25 minutes to complete the quiz. The system will automatically compile and lock your choices once the countdown timer reaches zero.</p>
+                    <p style="font-weight: bold; text-align: center; font-size: 1.2rem; color: var(--accent-green); margin-bottom: 0.5rem;">Good luck with your examination!</p>
+                </div>
+                <div class="toast-message" id="landingErrorToast" style="margin-bottom: 1rem;"></div>
+                <button class="btn btn-primary" id="btnStartQuiz" onclick="quizEngine.start()">Start Quiz</button>
+            </div>
+
+            <!-- Quiz Workspace Environment Layout -->
+            <div id="quizWorkspace" style="display: none;">
+                <div class="section-header" id="sectionLabel">SECTION 1</div>
+                <div class="section-inst" id="sectionInstructionLabel">Instructions: Choose the best answer.</div>
+                
+                <!-- Section Specific Context Component Box -->
+                <div class="passage-box" id="passageBox" style="display: none;"></div>
+
+                <div class="question-text" id="questionLabel">Question 1:</div>
+
+                <!-- Options Grid Container -->
+                <div class="options-container" id="optionsBox"></div>
+
+                <!-- Inline Student Explanation Panel Component Element -->
+                <div class="explanation-box" id="explanationBox"></div>
+
+                <!-- Structural Input Error Validation Panel -->
+                <div class="toast-message" id="errorToast"></div>
+
+                <!-- Navigation Controls Row -->
+                <div class="navigation-row">
+                    <button class="btn btn-nav" id="btnPrev" onclick="quizEngine.navigate(-1)">Previous</button>
+                    <button class="btn btn-nav" id="btnNext" onclick="quizEngine.navigate(1)">Next</button>
+                    <button class="btn btn-action" id="btnAction" onclick="quizEngine.handleSectionTransition()"></button>
+                </div>
+            </div>
+
+            <!-- Scrollable Full Report Workspace Container Element -->
+            <div id="reviewWorkspaceContainer" style="display: none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2rem; border-bottom: 3px solid var(--text-dark); padding-bottom:1rem;">
+                    <div>
+                        <h2 style="font-size: 1.8rem; color: var(--text-dark);">Comprehensive Test Review Report</h2>
+                        <p style="font-size: 1.1rem; font-weight: bold; color: var(--accent-green);" id="reviewStudentNameHeader">Student: </p>
+                    </div>
+                    <button class="btn btn-print" onclick="window.print()">Print Result</button>
+                </div>
+                <div class="review-scroll-container" id="reviewScrollContainer"></div>
+                <button class="btn btn-secondary" style="margin-top: 2rem;" onclick="window.location.reload()">Restart Quiz</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scores Performance Metric Modals Report Interface Overlay -->
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal-card">
+            <h2 style="font-size: 2rem; color: var(--text-dark);" id="modalSummaryTitle">Evaluation Complete</h2>
+            <p style="font-size: 1.1rem; font-weight: bold; margin-top: 0.5rem; color: var(--text-muted);" id="modalStudentNameDisplay">Student: </p>
+            <div class="score-circle">
+                <div class="score-big" id="modalRawScore">0/25</div>
+                <div class="score-pct" id="modalPctScore">0%</div>
+            </div>
+            <div class="time-spent-tag" id="modalTimeSpent">Time Spent: 00:00</div>
+            <div class="verdict-title" id="modalVerdictTitle">Excellent Work!</div>
+            <div class="verdict-desc" id="modalVerdictDesc">Feedback response text.</div>
+            
+            <button class="btn btn-primary" onclick="quizEngine.activateReviewMode()">Review Answers</button>
+            <button class="btn btn-secondary" onclick="window.location.reload()">Restart Quiz</button>
+        </div>
+    </div>
+
+    <!-- --- ENGINE DATA SYSTEM TRACKING ARCHITECTURE --- -->
+    <script>
+        const questionBank = [
+            // ================= PART I: PLACEMENT OF DIRECT & INDIRECT OBJECT =================
+            {
+                id: 1,
+                section: 1,
+                sectionName: "Part I: Object Placement Patterns",
+                sectionInst: "Instructions: Choose the correct preposition variant matching the verb rules. Question 0 is a sample.",
+                question: "Question 0 (SAMPLE ITEM):",
+                passage: "She gave a present __________ her sister.",
+                options: ["to", "for", "(no preposition)", "[Sample Answer Completed]"],
+                answer: ["A"],
+                isSample: true,
+                explanation: "This is a completed sample. 'Give' matches Pattern 1 using the preposition 'to' before an indirect object."
+            },
+            {
+                id: 2,
+                section: 1,
+                sectionName: "Part I: Object Placement Patterns",
+                sectionInst: "Instructions: Choose the correct preposition variant matching the verb rules. Question 0 is a sample.",
+                question: "Question 1:",
+                passage: "Our classmate explained the campus layout rules __________ the new students.",
+                options: ["to", "for", "(no preposition)"],
+                answer: ["A"],
+                explanation: "Use 'to' because 'explain' strictly follows Pattern 1: Verb + Direct Object + to + Indirect Object."
+            },
+            {
+                id: 3,
+                section: 1,
+                sectionName: "Part I: Object Placement Patterns",
+                sectionInst: "Instructions: Choose the correct preposition variant matching the verb rules. Question 0 is a sample.",
+                question: "Question 2:",
+                passage: "The shopkeeper sold __________ Lida a protective mobile phone wallpaper sticker.",
+                options: ["to", "for", "(no preposition)"],
+                answer: ["C"],
+                explanation: "No preposition is used here because the sentence pattern perfectly mirrors Pattern 2: Verb + Indirect Object + Direct Object."
+            },
+            {
+                id: 4,
+                section: 1,
+                sectionName: "Part I: Object Placement Patterns",
+                sectionInst: "Instructions: Choose the correct preposition variant matching the verb rules. Question 0 is a sample.",
+                question: "Question 3:",
+                passage: "My teammate cooked a huge batch of traditional pasta __________ us during the weekend.",
+                options: ["to", "for", "(no preposition)"],
+                answer: ["B"],
+                explanation: "Use 'for' because the action verb 'cook' requires the preposition 'for' when configuring Pattern 1 structures."
+            },
+            {
+                id: 5,
+                section: 1,
+                sectionName: "Part I: Object Placement Patterns",
+                sectionInst: "Instructions: Choose the correct preposition variant matching the verb rules. Question 0 is a sample.",
+                question: "Question 4:",
+                passage: "The campus monitor mentioned the custom network configuration settings __________ me yesterday.",
+                options: ["to", "for", "(no preposition)"],
+                answer: ["A"],
+                explanation: "Use 'to' because the verb 'mention' strictly requires Pattern 1 with the preposition 'to'."
+            },
+            {
+                id: 6,
+                section: 1,
+                sectionName: "Part I: Object Placement Patterns",
+                sectionInst: "Instructions: Choose the correct preposition variant matching the verb rules. Question 0 is a sample.",
+                question: "Question 5:",
+                passage: "I bought a snake-themed protective amulet wallpaper and gave it __________ Meng.",
+                options: ["to", "for", "(no preposition)"],
+                answer: ["A"],
+                explanation: "Use 'to' because when the Direct Object is an object pronoun ('it'), Pattern 1 structures are mandatory."
+            },
+            // ================= PART II: AS IF & AS THOUGH TENSE INTERPRETATIONS =================
+            {
+                id: 7,
+                section: 2,
+                sectionName: "Part II: As If & As Though Tenses",
+                sectionInst: "Instructions: Choose the correct verb form based on real vs imaginary indicators. Question 0 is a sample.",
+                question: "Question 0 (SAMPLE ITEM):",
+                passage: "There is a sweet aroma coming from the kitchen right now. It smells as though someone __________ a cake.",
+                options: ["is baking", "baked", "[Sample Answer Completed]"],
+                answer: ["A"],
+                isSample: true,
+                explanation: "This is a completed sample. Use Present Tense because the aroma indicates it is a real situation happening right now."
+            },
+            {
+                id: 8,
+                section: 2,
+                sectionName: "Part II: As If & As Though Tenses",
+                sectionInst: "Instructions: Choose the correct verb form based on real vs imaginary indicators. Question 0 is a sample.",
+                question: "Question 1:",
+                passage: "Real Situation: Bonal is looking pale and shivering at his computer desk. He seems as if he __________ sick.",
+                options: ["is", "were"],
+                answer: ["A"],
+                explanation: "Use the present verb 'is' because the context provides immediate physical proof that the condition is real."
+            },
+            {
+                id: 9,
+                section: 2,
+                sectionName: "Part II: As If & As Though Tenses",
+                sectionInst: "Instructions: Choose the correct verb form based on real vs imaginary indicators. Question 0 is a sample.",
+                question: "Question 2:",
+                passage: "Real Situation: You can hear a loud rumbling sound outside the arcade hall right now. It sounds as though a huge storm __________.",
+                options: ["is approaching", "approached"],
+                answer: ["A"],
+                explanation: "Use present continuous tense because you hear the action occurring right now, indicating a likely true scenario."
+            },
+            {
+                id: 10,
+                section: 2,
+                sectionName: "Part II: As If & As Though Tenses",
+                sectionInst: "Instructions: Choose the correct verb form based on real vs imaginary indicators. Question 0 is a sample.",
+                question: "Question 3:",
+                passage: "Unreal Situation: He only has a single dollar bill in his pocket, but he boasts as if he __________ a millionaire.",
+                options: ["was", "were"],
+                answer: ["B"],
+                explanation: "Use the past subjunctive 'were' because the background context confirms he has no money, making it completely imaginary."
+            },
+            {
+                id: 11,
+                section: 2,
+                sectionName: "Part II: As If & As Though Tenses",
+                sectionInst: "Instructions: Choose the correct verb form based on real vs imaginary indicators. Question 0 is a sample.",
+                question: "Question 4:",
+                passage: "Unreal Situation: Piseth smiles quietly, but he doesn't actually know the hidden exam question details. He acts as though he __________ the secret.",
+                options: ["knows", "knew"],
+                answer: ["B"],
+                explanation: "Use past tense 'knew' because the context explicitly specifies that he does not know the secret data."
+            },
+            {
+                id: 12,
+                section: 2,
+                sectionName: "Part II: As If & As Though Tenses",
+                sectionInst: "Instructions: Choose the correct verb form based on real vs imaginary indicators. Question 0 is a sample.",
+                question: "Question 5:",
+                passage: "Shortened Form: The student stared blankly at the complex code loop and sat quietly __________ due to complete confusion.",
+                options: ["as if he were puzzled", "as if puzzled"],
+                // Configured to accept both alternative options cleanly as instructed
+                answer: ["A", "B"], 
+                explanation: "Both versions can be considered appropriate because structural parameters vary inside shortened contexts when not explicitly bounded."
+            },
+            // ================= PART III: EXPLAINING HOW ACTIONS ARE DONE =================
+            {
+                id: 13,
+                section: 3,
+                sectionName: "Part III: Actions Done Patterns",
+                sectionInst: "Instructions: Choose the matching helper verb, link expression, or formal word flip. Question 0 is a sample.",
+                question: "Question 0 (SAMPLE ITEM):",
+                passage: "Perfect Verb Family: She has read all the chapters the way her classmate __________ last week.",
+                options: ["has", "had", "did", "[Sample Answer Completed]"],
+                answer: ["B"],
+                isSample: true,
+                explanation: "This is a completed sample. Use 'had' because it belongs to the perfect verb family shifted by the past time clue."
+            },
+            {
+                id: 14,
+                section: 3,
+                sectionName: "Part III: Actions Done Patterns",
+                sectionInst: "Instructions: Choose the matching helper verb, link expression, or formal word flip. Question 0 is a sample.",
+                question: "Question 1:",
+                passage: "Matching Action: Sophea loves playing cowboy-themed arcade medal games the way her older brother __________ nowadays.",
+                options: ["does", "did", "will"],
+                answer: ["A"],
+                explanation: "Use 'does' because the matrix clause employs a present action verb matching a current contemporary routine."
+            },
+            {
+                id: 15,
+                section: 3,
+                sectionName: "Part III: Actions Done Patterns",
+                sectionInst: "Instructions: Choose the matching helper verb, link expression, or formal word flip. Question 0 is a sample.",
+                question: "Question 2:",
+                passage: "Matching Action: Leakhena loves analyzing astrology charts the way her mother __________ years ago.",
+                options: ["does", "did", "will"],
+                answer: ["B"],
+                explanation: "Use the past auxiliary 'did' because the final timeline clue 'years ago' shifts the matching action to the past."
+            },
+            {
+                id: 16,
+                section: 3,
+                sectionName: "Part III: Actions Done Patterns",
+                sectionInst: "Instructions: Choose the matching helper verb, link expression, or formal word flip. Question 0 is a sample.",
+                question: "Question 3:",
+                passage: "Different Action: I want you to configure the access control rules on this firewall software __________ your instructor taught you.",
+                options: ["the way", "as"],
+                answer: ["A"],
+                explanation: "Use 'the way' because 'configure' and 'taught' are entirely different action verbs, making 'the way' standard and clear."
+            },
+            {
+                id: 17,
+                section: 3,
+                sectionName: "Part III: Actions Done Patterns",
+                sectionInst: "Instructions: Choose the matching helper verb, link expression, or formal word flip. Question 0 is a sample.",
+                question: "Question 4:",
+                passage: "Different Action: Look closely at the shapes on my canvas. Please draw the structural class diagram __________ I showed you.",
+                options: ["the way", "as"],
+                answer: ["A"],
+                explanation: "We utilize 'the way' to articulate functional methodology variations between disparate action verbs ('draw' vs 'showed')."
+            },
+            {
+                id: 18,
+                section: 3,
+                sectionName: "Part III: Actions Done Patterns",
+                sectionInst: "Instructions: Choose the matching helper verb, link expression, or formal word flip. Question 0 is a sample.",
+                question: "Question 5:",
+                passage: "Formal Word Flipping: Serey loves configuring custom virtual networks __________ his classmate nowadays.",
+                options: ["as his classmate does", ", as does his classmate"],
+                answer: ["B"],
+                explanation: "Formal word inversion positions the auxiliary verb immediately before the subject, accented by a pause comma."
+            },
+            // ================= PART IV: OPTIONAL & REQUIRED RELATIVE PRONOUNS =================
+            {
+                id: 19,
+                section: 4,
+                sectionName: "Part IV: Relative Pronoun Rules",
+                sectionInst: "Instructions: Determine if the bracketed relative pronoun component [ ] is required or optional. Question 0 is a sample.",
+                question: "Question 0 (SAMPLE ITEM):",
+                passage: "The car [that] belongs to my father is new.",
+                options: ["Required", "Optional", "[Sample Answer Completed]"],
+                answer: ["A"],
+                isSample: true,
+                explanation: "This is a completed sample. The pronoun acts as the subject of the clause and cannot be omitted."
+            },
+            {
+                id: 20,
+                section: 4,
+                sectionName: "Part IV: Relative Pronoun Rules",
+                sectionInst: "Instructions: Determine if the bracketed relative pronoun component [ ] is required or optional. Question 0 is a sample.",
+                question: "Question 1:",
+                passage: "The network expert [who] set up our school firewall block rules always answers our IT support queries.",
+                options: ["Required", "Optional"],
+                answer: ["A"],
+                explanation: "'Required'. The relative pronoun serves as the explicit subject of the descriptor clause and cannot be deleted."
+            },
+            {
+                id: 21,
+                section: 4,
+                sectionName: "Part IV: Relative Pronoun Rules",
+                sectionInst: "Instructions: Determine if the bracketed relative pronoun component [ ] is required or optional. Question 0 is a sample.",
+                question: "Question 2:",
+                passage: "The C# code diagram script [that] I downloaded from the source repository works beautifully.",
+                options: ["Required", "Optional"],
+                answer: ["B"],
+                explanation: "'Optional'. The pronoun functions as the inner object target of the clause, meaning it can be removed safely."
+            },
+            {
+                id: 22,
+                section: 4,
+                sectionName: "Part IV: Relative Pronoun Rules",
+                sectionInst: "Instructions: Determine if the bracketed relative pronoun component [ ] is required or optional. Question 0 is a sample.",
+                question: "Question 3:",
+                passage: "The student [whose] laptop screen cracked during the programming lab reported the accident instantly.",
+                options: ["Required", "Optional"],
+                answer: ["A"],
+                explanation: "'Required'. 'Whose' marks explicit possessive attribution links and is grammatically impossible to remove."
+            },
+            {
+                id: 23,
+                section: 4,
+                sectionName: "Part IV: Relative Pronoun Rules",
+                sectionInst: "Instructions: Determine if the bracketed relative pronoun component [ ] is required or optional. Question 0 is a sample.",
+                question: "Question 4:",
+                passage: "The specific network platform [about which] we were debating in class has amazing security tools.",
+                options: ["Required", "Optional"],
+                answer: ["A"],
+                explanation: "'Required'. When relative pronouns are situated immediately following a formal preposition, omission is barred."
+            },
+            {
+                id: 24,
+                section: 4,
+                sectionName: "Part IV: Relative Pronoun Rules",
+                sectionInst: "Instructions: Determine if the bracketed relative pronoun component [ ] is required or optional. Question 0 is a sample.",
+                question: "Question 5:",
+                passage: "The arcade gamer [whom] I challenged to a match of Wild West yesterday was exceptionally skilled.",
+                options: ["Required", "Optional"],
+                answer: ["B"],
+                explanation: "'Optional'. The pronoun serves as the direct object of the action description, so it can be omitted cleanly."
+            },
+            // ================= PART V: VOCABULARY PREFIX ANTONYM MATRIX =================
+            {
+                id: 25,
+                section: 5,
+                sectionName: "Part V: Vocabulary Prefix Mastery",
+                sectionInst: "Instructions: Select the negative prefix variant that forms a grammatically correct antonym. Question 0 is a sample.",
+                question: "Question 0 (SAMPLE ITEM):",
+                passage: "The man was completely _____polite to the visitors.",
+                options: ["un-", "in-", "im-", "il-", "ir-", "[Sample Answer Completed]"],
+                answer: ["C"],
+                isSample: true,
+                explanation: "This is a completed sample. Morphological syntax requires choosing 'im-' before root words initiated by m, p, or b."
+            },
+            {
+                id: 26,
+                section: 5,
+                sectionName: "Part V: Vocabulary Prefix Mastery",
+                sectionInst: "Instructions: Select the negative prefix variant that forms a grammatically correct antonym. Question 0 is a sample.",
+                question: "Question 1:",
+                passage: "Leaving your assignment blank shows you are still highly _____mature when handling your school responsibilities.",
+                options: ["un-", "in-", "im-", "il-", "ir-"],
+                answer: ["C"],
+                explanation: "Select 'im-' because morphological rules require 'im-' right before root adjectives initiated by the letter m."
+            },
+            {
+                id: 27,
+                section: 5,
+                sectionName: "Part V: Vocabulary Prefix Mastery",
+                sectionInst: "Instructions: Select the negative prefix variant that forms a grammatically correct antonym. Question 0 is a sample.",
+                question: "Question 2:",
+                passage: "Your structural UML diagram layout is _____complete because three crucial classes are missing.",
+                options: ["un-", "in-", "im-", "il-", "ir-"],
+                answer: ["B"],
+                explanation: "Select prefix 'in-' because standard non-prefixed roots of this class fall into the general 'in-' grouping."
+            },
+            {
+                id: 28,
+                section: 5,
+                sectionName: "Part V: Vocabulary Prefix Mastery",
+                sectionInst: "Instructions: Select the negative prefix variant that forms a grammatically correct antonym. Question 0 is a sample.",
+                question: "Question 3:",
+                passage: "It is completely _____legal to modify the firewall access control blocks without proper system authorization.",
+                options: ["un-", "in-", "im-", "il-", "ir-"],
+                answer: ["D"],
+                explanation: "Select prefix 'il-' because adjective root descriptors beginning with the letter 'l' strictly pair with 'il-'."
+            },
+            {
+                id: 29,
+                section: 5,
+                sectionName: "Part V: Vocabulary Prefix Mastery",
+                sectionInst: "Instructions: Select the negative prefix variant that forms a grammatically correct antonym. Question 0 is a sample.",
+                question: "Question 4:",
+                passage: "The code generation output is _____consistent because it prints different variables every time it runs.",
+                options: ["un-", "in-", "im-", "il-", "ir-"],
+                answer: ["B"],
+                explanation: "Use prefix 'in-' since it handles standard negative conversion operations for this specific adjective family."
+            },
+            {
+                id: 30,
+                section: 5,
+                sectionName: "Part V: Vocabulary Prefix Mastery",
+                sectionInst: "Instructions: Select the negative prefix variant that forms a grammatically correct antonym. Question 0 is a sample.",
+                question: "Question 5:",
+                passage: "Leaving your primary server totally unprotected against network attacks is highly _____responsible.",
+                options: ["un-", "in-", "im-", "il-", "ir-"],
+                answer: ["E"],
+                explanation: "Employ prefix 'ir-' because adjective roots initiated by the letter 'r' require the 'ir-' morphological variant."
+            }
+        ];
+
+        class QuizEngine {
+            constructor(questions) {
+                this.questions = questions;
+                this.currentIndex = 0;
+                this.userAnswers = {}; 
+                this.totalSecondsAllocated = 25 * 60; 
+                this.timerIntervalId = null;
+                this.secondsElapsed = 0;
+                this.isReviewMode = false;
+                this.studentName = "";
+            }
+
+            get currentQuestion() {
+                return this.questions[this.currentIndex];
+            }
+
+            get currentSectionQuestions() {
+                const currentSec = this.currentQuestion.section;
+                return this.questions.filter(q => q.section === currentSec);
+            }
+
+            start() {
+                const nameInput = document.getElementById("studentNameInput").value.trim();
+                if (!nameInput) {
+                    const landingToast = document.getElementById("landingErrorToast");
+                    landingToast.textContent = "Please enter your name before beginning the evaluation.";
+                    landingToast.style.display = "block";
+                    return;
+                }
+                this.studentName = nameInput;
+                document.getElementById("landingScreen").style.display = "none";
+                document.getElementById("hudPanel").style.display = "flex";
+                document.getElementById("quizWorkspace").style.display = "block";
+                
+                this.questions.forEach(q => {
+                    if (q.isSample) {
+                        this.userAnswers[q.id] = q.answer[0];
+                    }
+                });
+
+                this.render();
+                this.initiateTimer();
+            }
+
+            initiateTimer() {
+                this.timerIntervalId = setInterval(() => {
+                    this.totalSecondsAllocated--;
+                    this.secondsElapsed++;
+                    
+                    this.updateTimerDisplay();
+
+                    if (this.totalSecondsAllocated <= 0) {
+                        clearInterval(this.timerIntervalId);
+                        this.submitQuiz(true); 
+                    }
+                }, 1000);
+            }
+
+            updateTimerDisplay() {
+                const timerElement = document.getElementById("hudTimer");
+                if (this.isReviewMode) {
+                    timerElement.textContent = "REVIEW MODE";
+                    timerElement.className = "review-badge";
+                    return;
+                }
+                const minutes = Math.floor(this.totalSecondsAllocated / 60);
+                const seconds = this.totalSecondsAllocated % 60;
+                timerElement.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }
+
+            formatTimeSpent() {
+                const minutes = Math.floor(this.secondsElapsed / 60);
+                const seconds = this.secondsElapsed % 60;
+                return `${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
+            }
+
+            render() {
+                if (this.isReviewMode) return;
+
+                const current = this.currentQuestion;
+                const sectionQs = this.currentSectionQuestions;
+                const indexInSection = sectionQs.findIndex(q => q.id === current.id);
+                
+                document.getElementById("hudSectionName").textContent = current.sectionName;
+                document.getElementById("hudCounter").textContent = `Item ${indexInSection + 1} / ${sectionQs.length}`;
+                
+                document.getElementById("sectionLabel").textContent = `Section ${current.section}`;
+                document.getElementById("sectionInstructionLabel").textContent = current.sectionInst;
+                document.getElementById("questionLabel").textContent = current.question;
+
+                const passageBox = document.getElementById("passageBox");
+                if (current.passage) {
+                    passageBox.innerHTML = current.passage;
+                    passageBox.style.display = "block";
+                } else {
+                    passageBox.style.display = "none";
+                }
+
+                const optionsBox = document.getElementById("optionsBox");
+                optionsBox.innerHTML = "";
+                
+                current.options.forEach((optText, i) => {
+                    if (current.isSample && i === 3) return;
+
+                    const optKey = String.fromCharCode(65 + i); 
+                    const optCard = document.createElement("div");
+                    optCard.className = "option-card";
+                    
+                    if (this.userAnswers[current.id] === optKey) {
+                        optCard.classList.add("selected");
+                    }
+                    
+                    if (current.isSample) {
+                        optCard.classList.add("disabled");
+                        if (current.answer.includes(optKey)) {
+                            optCard.classList.add("correct-answer");
+                        }
+                    } else {
+                        optCard.setAttribute("tabindex", "0");
+                        optCard.setAttribute("role", "button");
+                        optCard.addEventListener("click", () => this.selectAnswer(current.id, optKey));
+                        optCard.addEventListener("keydown", (e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                this.selectAnswer(current.id, optKey);
+                            }
+                        });
+                    }
+
+                    optCard.innerHTML = `<span class="option-badge">${optKey}</span> <span>${optText}</span>`;
+                    optionsBox.appendChild(optCard);
+                });
+
+                const expBox = document.getElementById("explanationBox");
+                if (current.isSample && current.explanation) {
+                    expBox.innerHTML = `<strong>Explanation:</strong> ${current.explanation}`;
+                    expBox.style.display = "block";
+                } else {
+                    expBox.style.display = "none";
+                }
+
+                this.hideErrorMessage();
+                this.updateNavigationControls(indexInSection, sectionQs.length);
+            }
+
+            selectAnswer(questionId, optionKey) {
+                if (this.currentQuestion.isSample) return;
+                this.userAnswers[questionId] = optionKey;
+                this.render();
+            }
+
+            updateNavigationControls(indexInSection, totalInSection) {
+                const btnPrev = document.getElementById("btnPrev");
+                const btnNext = document.getElementById("btnNext");
+                const btnAction = document.getElementById("btnAction");
+
+                btnPrev.disabled = (this.currentIndex === 0);
+
+                if (this.currentIndex === this.questions.length - 1) {
+                    btnNext.style.display = "none";
+                    btnAction.style.display = "inline-flex";
+                    btnAction.textContent = "Submit Quiz";
+                } else if (indexInSection === totalInSection - 1) {
+                    btnNext.style.display = "none";
+                    btnAction.style.display = "inline-flex";
+                    btnAction.textContent = "Next Section";
+                } else {
+                    btnNext.style.display = "inline-flex";
+                    btnAction.style.display = "none";
+                }
+            }
+
+            navigate(direction) {
+                const targetIndex = this.currentIndex + direction;
+                if (targetIndex >= 0 && targetIndex < this.questions.length) {
+                    this.currentIndex = targetIndex;
+                    this.render();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            }
+
+            validateCurrentSection() {
+                const sectionQs = this.currentSectionQuestions;
+                for (let i = 0; i < sectionQs.length; i++) {
+                    const q = sectionQs[i];
+                    if (!this.userAnswers[q.id]) {
+                        this.currentIndex = this.questions.findIndex(quest => quest.id === q.id);
+                        this.render();
+                        this.showErrorMessage(`Please answer Item ${i + 1} before proceeding.`);
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            handleSectionTransition() {
+                if (!this.validateCurrentSection()) return;
+
+                if (this.currentIndex < this.questions.length - 1) {
+                    this.currentIndex++;
+                    this.render();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    this.submitQuiz(false);
+                }
+            }
+
+            submitQuiz(forceSubmit = false) {
+                if (!forceSubmit) {
+                    for (let i = 0; i < this.questions.length; i++) {
+                        const q = this.questions[i];
+                        if (!this.userAnswers[q.id]) {
+                            this.currentIndex = i;
+                            this.render();
+                            this.showErrorMessage(`Incomplete items found. Please answer all questions before submitting.`);
+                            return;
+                        }
+                    }
+                }
+
+                clearInterval(this.timerIntervalId);
+
+                let scoreCount = 0;
+                let activeGradedItemsCount = 0;
+                
+                this.questions.forEach(q => {
+                    if (q.isSample) return; 
+                    activeGradedItemsCount++;
+                    const selected = this.userAnswers[q.id];
+                    if (selected && q.answer.includes(selected)) {
+                        scoreCount++;
+                    }
+                });
+
+                const scorePercentage = Math.round((scoreCount / activeGradedItemsCount) * 100);
+                
+                document.getElementById("modalStudentNameDisplay").textContent = `Student: ${this.studentName}`;
+                document.getElementById("modalRawScore").textContent = `${scoreCount} / ${activeGradedItemsCount}`;
+                document.getElementById("modalPctScore").textContent = `${scorePercentage}%`;
+                document.getElementById("modalTimeSpent").textContent = `Time Spent: ${this.formatTimeSpent()}`;
+
+                if (forceSubmit) {
+                    document.getElementById("modalSummaryTitle").textContent = "Time Expired!";
+                    document.getElementById("modalVerdictTitle").textContent = `Sorry, the time ran out. You got ${scoreCount} / ${activeGradedItemsCount}!`;
+                    document.getElementById("modalVerdictDesc").textContent = "Don't be discouraged! Time constraints can be challenging. Practicing regularly will help boost your speed and precision next time. Keep moving forward!";
+                } else {
+                    document.getElementById("modalSummaryTitle").textContent = "Evaluation Complete";
+                    
+                    let title = "";
+                    let desc = "";
+                    if (scorePercentage === 100) { title = "Outstanding Performance!"; desc = "Perfect score achieved! Excellent mastery of core sentence configurations."; }
+                    else if (scorePercentage >= 80) { title = "Great Job!"; desc = "Splendid results! Highly effective language control confirmed."; }
+                    else if (scorePercentage >= 50) { title = "Nice Effort!"; desc = "Solid attempt! Going through the review track will help finalize your grammar accuracy."; }
+                    else { title = "Keep Learning!"; desc = "Reviewing the specific structural guidelines will build up your confidence and scoring potential next time."; }
+                    
+                    document.getElementById("modalVerdictTitle").textContent = title;
+                    document.getElementById("modalVerdictDesc").textContent = desc;
+                }
+
+                this.showResultsModal();
+            }
+
+            showResultsModal() {
+                document.getElementById("resultModal").classList.add("active");
+            }
+
+            activateReviewMode() {
+                document.getElementById("resultModal").classList.remove("active");
+                this.isReviewMode = true;
+                
+                document.getElementById("quizWorkspace").style.display = "none";
+                this.updateTimerDisplay();
+
+                document.getElementById("reviewStudentNameHeader").textContent = `Student: ${this.studentName}`;
+                const scrollContainer = document.getElementById("reviewScrollContainer");
+                scrollContainer.innerHTML = "";
+
+                this.questions.forEach((q) => {
+                    const block = document.createElement("div");
+                    block.className = "review-item-block";
+
+                    const header = document.createElement("div");
+                    header.className = "section-header";
+                    header.style.fontSize = "1rem";
+                    header.style.marginTop = "1rem";
+                    header.textContent = q.sectionName;
+                    block.appendChild(header);
+
+                    const qText = document.createElement("div");
+                    qText.className = "question-text";
+                    qText.style.fontSize = "1.2rem";
+                    qText.style.margin = "0.5rem 0 1rem 0";
+                    qText.textContent = `${q.question} ${q.passage || ""}`;
+                    block.appendChild(qText);
+
+                    const optsGrid = document.createElement("div");
+                    optsGrid.className = "options-container";
+
+                    q.options.forEach((optText, idx) => {
+                        if (q.isSample && idx === 3) return;
+                        
+                        const optKey = String.fromCharCode(65 + idx);
+                        const optCard = document.createElement("div");
+                        optCard.className = "option-card disabled";
+
+                        const isCorrect = q.answer.includes(optKey);
+                        const isChosen = (this.userAnswers[q.id] === optKey);
+
+                        if (isCorrect) {
+                            optCard.classList.add("correct-answer");
+                        } else if (isChosen && !isCorrect) {
+                            optCard.classList.add("wrong-answer");
+                        }
+
+                        optCard.innerHTML = `<span class="option-badge">${optKey}</span> <span>${optText}</span>`;
+                        optsGrid.appendChild(optCard);
+                    });
+
+                    block.appendChild(optsGrid);
+
+                    if (q.explanation) {
+                        const exp = document.createElement("div");
+                        exp.className = "explanation-box";
+                        exp.innerHTML = `<strong>Explanation:</strong> ${q.explanation}`;
+                        block.appendChild(exp);
+                    }
+
+                    scrollContainer.appendChild(block);
+                });
+
+                document.getElementById("reviewWorkspaceContainer").style.display = "block";
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            showErrorMessage(msg) {
+                const toast = document.getElementById("errorToast");
+                toast.textContent = msg;
+                toast.style.display = "block";
+            }
+
+            hideErrorMessage() {
+                document.getElementById("errorToast").style.display = "none";
+            }
+        }
+
+        const quizEngine = new QuizEngine(questionBank);
+    </script>
+</body>
+</html>
